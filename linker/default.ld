@@ -12,8 +12,10 @@
  * 2026.10), with
  *  - the objects kept in eNVM matched under the names lean-bsp's build gives
  *    them (<source>-<hash>.o), plus the BSP's trap hook (.bsp_envm_text);
- *  - a larger heap, and larger stacks for the two harts an application can run
- *    on; none for the harts that are never started.
+ *  - the stacks sized per target (bsp_cli.py passes BSP_APP_HART with --defsym):
+ *    192 KiB for the hart that runs the application, 4 KiB for the E51 when it
+ *    only brings the board up for a U54, none for the harts never started;
+ *  - the heap taking the rest of the scratchpad, at least 128 KiB.
  *
  * file name : mpfs-envm-lma-scratchpad-vma.ld
  * Code starts from eNVM and relocates itself to an L2 cache scratchpad mapped in
@@ -72,7 +74,9 @@ MEMORY
     ddr_wcb_38bit (rwx) : ORIGIN  = 0x1800000000, LENGTH  = 0k
 }
 
-HEAP_SIZE           = 128k;
+/* The heap is whatever the scratchpad has left between the image's data and the stacks
+ * (lean-bsp-mpfs-disco-kit); the link fails if that is less than this. */
+HEAP_MIN_SIZE       = 128k;
 
 /*
  * There is common area for shared variables, accessed from a pointer in a harts HLS
@@ -115,11 +119,19 @@ STACK_SIZE_U54_4_STARTUP = 4k;
  * This per-hart application stack area is located in scratchpad and used by application when 
  * it is executing from scratchpad.
  */
-STACK_SIZE_E51_APPLICATION = 64k;    /* the application's, on target e51 */
-STACK_SIZE_U54_1_APPLICATION = 64k;  /* the application's, on target u54 */
+/* lean-bsp-mpfs-disco-kit: BSP_APP_HART, from bsp_cli.py, is the hart the application runs on.
+ * crypto-benchmark's deepest calls need about 192 KiB of stack. */
+STACK_SIZE_APPLICATION = 192k;
+STACK_SIZE_COMPANION = 4k;          /* the E51's e51() on target u54: it parks at once */
+STACK_SIZE_E51_APPLICATION = BSP_APP_HART == 0 ? STACK_SIZE_APPLICATION : STACK_SIZE_COMPANION;
+STACK_SIZE_U54_1_APPLICATION = BSP_APP_HART == 1 ? STACK_SIZE_APPLICATION : 0k; /* not started on target e51 */
 STACK_SIZE_U54_2_APPLICATION = 0k;   /* never started */
 STACK_SIZE_U54_3_APPLICATION = 0k;   /* never started */
 STACK_SIZE_U54_4_APPLICATION = 0k;   /* never started */
+
+/* lean-bsp-mpfs-disco-kit: what follows the heap, at the end of the scratchpad */
+SIZE_AFTER_HEAP = STACK_SIZE_E51_APPLICATION + STACK_SIZE_U54_1_APPLICATION + STACK_SIZE_U54_2_APPLICATION
+                  + STACK_SIZE_U54_3_APPLICATION + STACK_SIZE_U54_4_APPLICATION + SIZE_OF_COMMON_HART_MEM;
 
 
 SECTIONS
@@ -264,13 +276,17 @@ SECTIONS
 
     /* End of uninitialized data segment */
     _end = .;
-  
+
+    /* the heap's minimum; an image that overruns the stacks also gets ld's own overflow error */
+    ASSERT(ORIGIN(scratchpad) + LENGTH(scratchpad) - SIZE_AFTER_HEAP >= ALIGN(0x10) + HEAP_MIN_SIZE,
+           "lean-bsp-mpfs-disco-kit: the image leaves less than HEAP_MIN_SIZE of heap in the scratchpad")
+
+    /* the heap: up to the stacks, which with the shared area fill the end of the scratchpad */
     .heap : ALIGN(0x10)
     {
         __heap_start = .;
-        . += HEAP_SIZE;
+        . = MAX(ABSOLUTE(.), ORIGIN(scratchpad) + LENGTH(scratchpad) - SIZE_AFTER_HEAP); /* never backwards: the ASSERT above reports it */
         __heap_end = .;
-        . = ALIGN(0x10);
         _heap_end = __heap_end;
     } > scratchpad
   

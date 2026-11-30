@@ -88,7 +88,8 @@ def build(app: dict, target, bdir: Path) -> dict:
     hart = APP_HART[target.name]
     defines = ['NDEBUG', f'BSP_APP_HART={hart}', 'MPFS_HAL_FIRST_HART=0', f'MPFS_HAL_LAST_HART={hart}']
     # Faults and the tick go through the BSP before the HAL's trap handler: see src/.
-    link_flags = ['-nostartfiles', '-Wl,--wrap=trap_from_machine_mode', f'-L{ROOT / "linker"}', *gcc.HEAP_WRAP_FLAGS]
+    link_flags = ['-nostartfiles', '-Wl,--wrap=trap_from_machine_mode', f'-Wl,--defsym=BSP_APP_HART={hart}',
+                  f'-L{ROOT / "linker"}', *gcc.HEAP_WRAP_FLAGS]  # the hart's stack: see linker/default.ld
     artifact = gcc.build(app, target, bdir, root=ROOT, sources=SOURCES, include_dirs=[*INCLUDE_DIRS, mss_headers(bdir)],
                          defines=defines, linker_script=ROOT / 'linker' / 'default.ld', link_flags=link_flags,
                          optimisation=OPTIMISATION, board_flags=BOARD_FLAGS)

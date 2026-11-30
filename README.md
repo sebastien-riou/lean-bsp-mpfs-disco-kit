@@ -76,7 +76,7 @@ For another MSS configuration, replace the XML: the next build regenerates the h
 | Delay | busy wait on `mtime` (1 MHz): works with interrupts masked |
 | Cache clear | `fence.i`, the instruction cache. That is every cache the E51 has; a U54's data cache cannot be invalidated, so `u54` does not offer `cache_clear` |
 | Cycle timer | not offered |
-| Heap usage | lean-bsp's heap counter (contract 1.4), `src/bsp_heap.c`: the bytes requested from `malloc`, `calloc` and `realloc` and not freed yet, at most since the last reset. The heap itself is newlib's, grown by `_sbrk` through its 128 KiB in the scratchpad |
+| Heap usage | lean-bsp's heap counter (contract 1.4), `src/bsp_heap.c`: the bytes requested from `malloc`, `calloc` and `realloc` and not freed yet, at most since the last reset. The heap itself is newlib's, grown by `_sbrk` through whatever the scratchpad leaves (below) |
 | Application's compiler flags (contract 1.7) | `cflags` from the application (`app.toml`), on its own sources only, after the BSP's (`-Os -g`, the target's, the warnings and the section flags: lean-bsp's `gcc` build), so that they win |
 | Part numbers (contract 1.5) | `bsp.toml` names the device as Microchip's MSS configuration (`board/`) does: MPFS095T, package FCSG325, speed grade -1; family PolarFire SoC. Declared only: nothing reads the device's identity at startup. The full ordering code, with its temperature grade, is still to establish from the kit's documentation |
 | Reset | a reset of the whole MSS (`MSS_RESET_CR`), once the UARTs sent the pending output |
@@ -93,7 +93,14 @@ and runs from there, as Microchip's `envm-scratchpad` configuration does.
 | | Size | Holds |
 |---|---|---|
 | eNVM | 128 KiB less 256 bytes | code and initialised data. hello-world takes 35 KiB of it, the HAL's DDR training included |
-| Scratchpad | 512 KiB | the running code, data, a 128 KiB heap and a 64 KiB stack for the application |
+| Scratchpad | 512 KiB | the running code and data, then the heap, then the stacks |
+
+The stacks fill the end of the scratchpad, sized by target in `linker/default.ld`: 192 KiB for the
+hart that runs the application, 4 KiB for the E51 when it only brings the board up for a U54
+(target `u54`), and none for the harts never started. The heap takes what is left between the
+application's data and the stacks; the link fails if that is less than 128 KiB. With hello-world
+the heap is 273 KiB on `e51` and 269 KiB on `u54`. Nothing guards the stack: one that outgrows its
+192 KiB runs into the heap's end, or on `u54` into the E51's parked stack first.
 
 An application too large for the eNVM does not link. The HAL sets up and trains the DDR at every
 boot; the BSP places nothing there.
