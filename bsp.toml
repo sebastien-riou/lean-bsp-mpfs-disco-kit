@@ -1,6 +1,6 @@
 [bsp]
 name = "mpfs-disco-kit"
-lean_bsp_contract_version = "1.1"
+lean_bsp_contract_version = "1.7"
 version = "0.1.0"
 description = "Microchip PolarFire SoC Discovery Kit (MPFS095T: one E51 and four U54 RISC-V harts)"
 maintainer = "sebastien.riou@pqshield.com"
@@ -9,6 +9,13 @@ entry_point = "bsp_cli.py"
 [bsp.hardware]
 flash_bytes = 0x1FF00                # the eNVM, less the 256 bytes of the boot mode programmer's header
 ram_bytes = 0x80000                  # the L2 cache scratchpad the firmware copies itself to and runs from
+
+[bsp.mcu]                            # contract 1.5: what the application runs on
+vendor = "Microchip"
+part = "MPFS095T"                    # the device (die) Microchip's MSS configuration names, package FCSG325, speed grade -1
+families = ["PolarFire SoC"]
+checked = false                      # declared only
+reserved = ["SYSREG", "CLINT", "PLIC", "CACHE_CTRL", "DDRCFG", "CFG_DDR_SGMII_PHY", "MMUART1", "MMUART4", "GPIO1"]
 
 [bsp.build]
 backend = "custom"                   # bsp_cli.py drives the compiler; CROSS_COMPILE selects it
@@ -21,7 +28,7 @@ button = false
 cpu_cycle_counter = true             # mcycle
 cpu_frequency = true
 cache_clear = true                   # fence.i: the instruction cache, the only one the E51 has
-heap_usage = true
+heap_usage = true                    # src/bsp_heap.c, lean-bsp's heap counter (contract 1.4)
 cycle_timer = false
 flash_read = false
 flash_erase = false

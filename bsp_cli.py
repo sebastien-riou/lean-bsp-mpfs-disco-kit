@@ -3,7 +3,7 @@
 (leanbsp.backends).
 
 build makes one image for all the harts, as Microchip's HAL (platform/) is built: its startup code
-and drivers, src/ and the application, compiled with the riscv-none-elf toolchain named by
+and drivers, src/ (lean-bsp's heap counter, src/bsp_heap.c, included) and the application, compiled with the riscv-none-elf toolchain named by
 CROSS_COMPILE (default: riscv-none-elf- from PATH) and the CPU flags of the target, the hart the
 application runs on. The headers describing the MSS configuration are generated into the build
 directory from the XML in board/. The image boots from eNVM (linker/default.ld, or the
@@ -88,7 +88,7 @@ def build(app: dict, target, bdir: Path) -> dict:
     hart = APP_HART[target.name]
     defines = ['NDEBUG', f'BSP_APP_HART={hart}', 'MPFS_HAL_FIRST_HART=0', f'MPFS_HAL_LAST_HART={hart}']
     # Faults and the tick go through the BSP before the HAL's trap handler: see src/.
-    link_flags = ['-nostartfiles', '-Wl,--wrap=trap_from_machine_mode', f'-L{ROOT / "linker"}']
+    link_flags = ['-nostartfiles', '-Wl,--wrap=trap_from_machine_mode', f'-L{ROOT / "linker"}', *gcc.HEAP_WRAP_FLAGS]
     artifact = gcc.build(app, target, bdir, root=ROOT, sources=SOURCES, include_dirs=[*INCLUDE_DIRS, mss_headers(bdir)],
                          defines=defines, linker_script=ROOT / 'linker' / 'default.ld', link_flags=link_flags,
                          optimisation=OPTIMISATION, board_flags=BOARD_FLAGS)

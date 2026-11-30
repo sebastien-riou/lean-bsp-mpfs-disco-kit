@@ -76,7 +76,9 @@ For another MSS configuration, replace the XML: the next build regenerates the h
 | Delay | busy wait on `mtime` (1 MHz): works with interrupts masked |
 | Cache clear | `fence.i`, the instruction cache. That is every cache the E51 has; a U54's data cache cannot be invalidated, so `u54` does not offer `cache_clear` |
 | Cycle timer | not offered |
-| Heap usage | growth of the heap end since the last reset, tracked in `_sbrk` |
+| Heap usage | lean-bsp's heap counter (contract 1.4), `src/bsp_heap.c`: the bytes requested from `malloc`, `calloc` and `realloc` and not freed yet, at most since the last reset. The heap itself is newlib's, grown by `_sbrk` through its 128 KiB in the scratchpad |
+| Application's compiler flags (contract 1.7) | `cflags` from the application (`app.toml`), on its own sources only, after the BSP's (`-Os -g`, the target's, the warnings and the section flags: lean-bsp's `gcc` build), so that they win |
+| Part numbers (contract 1.5) | `bsp.toml` names the device as Microchip's MSS configuration (`board/`) does: MPFS095T, package FCSG325, speed grade -1; family PolarFire SoC. Declared only: nothing reads the device's identity at startup. The full ordering code, with its temperature grade, is still to establish from the kit's documentation |
 | Reset | a reset of the whole MSS (`MSS_RESET_CR`), once the UARTs sent the pending output |
 | `app_tick` | from the application hart's timer interrupt, every millisecond of `mtime`. Ticks that cannot be taken in time are skipped, and `tick_ms` jumps over them |
 | `app_on_fault` | from the trap handler on any exception, `pc` is `mepc`; the hart then stops |

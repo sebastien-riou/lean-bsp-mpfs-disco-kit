@@ -185,18 +185,9 @@ __attribute__((section(".bsp_envm_text"))) void init_memory(void) {
 extern char __heap_start; /* linker/default.ld */
 extern char __heap_end;
 
-/* newlib's heap only grows, through _sbrk, so how far its end moved since bsp_heap_usage_reset()
- * is how much more heap the code run since then needed. */
+/* newlib's heap, which _sbrk grows up to __heap_end. Heap use is lean-bsp's count of the sizes
+ * requested from malloc and the others (src/bsp_heap.c, contract 1.4), not the heap's growth. */
 static char *heap_now = &__heap_start;
-static char *heap_mark = &__heap_start;
-static char *heap_peak = &__heap_start;
-
-void bsp_heap_usage_reset(void) {
-    heap_mark = heap_now;
-    heap_peak = heap_now;
-}
-
-size_t bsp_heap_usage(void) { return heap_peak > heap_mark ? (size_t)(heap_peak - heap_mark) : 0; }
 
 void *_sbrk(ptrdiff_t incr) {
     if (incr > &__heap_end - heap_now || incr < &__heap_start - heap_now) {
@@ -205,7 +196,6 @@ void *_sbrk(ptrdiff_t incr) {
     }
     char *previous = heap_now;
     heap_now += incr;
-    if (heap_now > heap_peak) heap_peak = heap_now;
     return previous;
 }
 
