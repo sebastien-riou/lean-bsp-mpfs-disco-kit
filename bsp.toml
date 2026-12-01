@@ -12,8 +12,8 @@ ram_bytes = 0x80000                  # the L2 cache scratchpad the firmware copi
 
 [bsp.mcu]                            # contract 1.5: what the application runs on
 vendor = "Microchip"
-part = "MPFS095T"                    # the device (die) Microchip's MSS configuration names, package FCSG325, speed grade -1
-families = ["PolarFire SoC"]
+part = "MPFS095T-1FCSG325E"          # Microchip's PolarFire SoC Discovery Kit User Guide (DS50003630E); see README.md on the bench kit's certificate
+families = ["PolarFire SoC", "MPFS095T"]  # MPFS095T: the device, as Microchip's MSS configuration of the kit also names it
 checked = false                      # declared only
 reserved = ["SYSREG", "CLINT", "PLIC", "CACHE_CTRL", "DDRCFG", "CFG_DDR_SGMII_PHY", "MMUART1", "MMUART4", "GPIO1"]
 
