@@ -72,7 +72,7 @@ For another MSS configuration, replace the XML: the next build regenerates the h
 | UART 1 | MMUART1, which Microchip's examples print on: the FlashPro5's first serial port |
 | LEDs | 0 is the LED on MSS GPIO1 bit 9 |
 | Buttons | none offered |
-| Cycle counter, CPU frequency | `mcycle`, at 600 MHz |
+| Cycle counter, CPU frequency | `mcycle`, at 600 MHz: `bsp_cycle_count` its low 32 bits, `bsp_cycle_count64` (contract 1.8) all 64, read in one instruction on these 64-bit harts. Each hart has its own |
 | Delay | busy wait on `mtime` (1 MHz): works with interrupts masked |
 | Cache clear | `fence.i`, the instruction cache. That is every cache the E51 has; a U54's data cache cannot be invalidated, so `u54` does not offer `cache_clear` |
 | Cycle timer | not offered |

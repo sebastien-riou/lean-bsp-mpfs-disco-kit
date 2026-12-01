@@ -91,6 +91,9 @@ bool bsp_button_get(unsigned id) {
 
 uint32_t bsp_cycle_count(void) { return (uint32_t)read_csr(mcycle); }
 
+/* contract 1.8: the same counter at its full width; an rv64 hart reads all 64 bits at once */
+uint64_t bsp_cycle_count64(void) { return read_csr(mcycle); }
+
 uint32_t bsp_cpu_freq_hz(void) { return LIBERO_SETTING_MSS_COREPLEX_CPU_CLK; }
 
 /* On mtime: works with interrupts masked, and is bounded. */
